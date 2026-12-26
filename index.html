@@ -175,6 +175,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);f
 html:not(.js) .cine,.cine.estatico{height:auto}
 html:not(.js) .cine-palco,.cine.estatico .cine-palco{position:relative;height:calc(100svh - 68px);min-height:540px}
 html:not(.js) .momento:not(.primeiro),.cine.estatico .momento:not(.primeiro),html:not(.js) .cine canvas,.cine.estatico canvas,.cine.estatico .cine-barra{display:none}
+@media(prefers-reduced-motion:reduce){.momento{transition:none}}
 </style>
 </head>
 <body>
@@ -712,7 +713,7 @@ document.getElementById('m-verso').addEventListener('click',function(){
 <script>
 (function(){
   var cine=document.querySelector('.cine'), palco=cine.querySelector('.cine-palco'), tela=cine.querySelector('canvas'), ctx=tela.getContext('2d');
-  var parado=matchMedia('(prefers-reduced-motion: reduce)'), estreito=matchMedia('(max-width: 760px)');
+  var estreito=matchMedia('(max-width: 760px)');
   var TOTAL=146, quadros=[], alvo=0, atual=0, desenhado=-1, rodando=false;
   var momentos=[].slice.call(cine.querySelectorAll('.momento'));
   function caminho(i){return 'assets/abertura/'+(estreito.matches?'m':'d')+'/f_'+String(i+1).padStart(4,'0')+'.webp';}
@@ -748,20 +749,18 @@ document.getElementById('m-verso').addEventListener('click',function(){
     desenhar();
     if(atual!==alvo)requestAnimationFrame(quadro); else rodando=false;
   }
-  function pedir(){if(!rodando&&!parado.matches){rodando=true;requestAnimationFrame(quadro);}}
+  function pedir(){if(!rodando){rodando=true;requestAnimationFrame(quadro);}}
   function medir(){
     var r=Math.min(devicePixelRatio||1,2);
     tela.width=Math.round(tela.clientWidth*r); tela.height=Math.round(tela.clientHeight*r);
     desenhado=-1; pedir();
   }
   function iniciar(){
-    cine.classList.toggle('estatico',parado.matches);
-    if(parado.matches)return;
     quadros=[]; carregarTudo(); medir();
   }
   addEventListener('scroll',pedir,{passive:true});
   addEventListener('resize',medir);
-  parado.addEventListener('change',iniciar); estreito.addEventListener('change',iniciar);
+  estreito.addEventListener('change',iniciar);
   iniciar();
 })();
 </script>
