@@ -152,29 +152,30 @@ footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);f
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-photos img:nth-child(2){transform:none}}
 
 /* abertura cinematografica */
-.cine{position:relative;height:420vh;height:420svh;background:#0f0906;color:#f7ead6}
-.cine-palco{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.cine{position:relative;height:calc(100vh - 68px);height:calc(100svh - 68px);min-height:520px;max-height:880px;background:#0f0906;color:#f7ead6}
+.cine-palco{position:relative;height:100%;overflow:hidden}
 .cine canvas,.cine-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cine canvas{cursor:pointer}
 .js .cine canvas:not(.pronto){opacity:0}
-.cine-sombra{position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,9,6,.88),rgba(15,9,6,.55) 30%,transparent 52%)}
+.js .cine-poster{top:14%;height:72%;object-fit:contain;object-position:66% 50%}
+.cine-sombra{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(15,9,6,.88),rgba(15,9,6,.45) 28%,transparent 44%)}
 .momento{position:absolute;left:max(16px,calc((100% - 1148px)/2));top:50%;transform:translateY(-50%);width:min(340px,calc(100% - 32px));transition:opacity .35s,transform .35s,visibility .35s}
 .momento h1{font-size:clamp(34px,5vw,64px);font-weight:800}
 .momento h1 em{font-style:normal;color:#ffb03a}
 .momento .destaque-cine{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:clamp(28px,3.6vw,46px);line-height:1.06;margin:0}
 .momento .apoio{font-size:17px;line-height:1.55;margin:14px 0 0;color:#e9d9c2}
-.js .cine:not(.estatico) .momento:not(.ativo){opacity:0;visibility:hidden;transform:translateY(calc(-50% + 18px))}
+.js .cine .momento:not(.ativo){opacity:0;visibility:hidden;transform:translateY(calc(-50% + 18px))}
 .cine-barra{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#e07a1f;transform-origin:left;transform:scaleX(var(--andamento,0))}
 @media(max-width:760px){
   .momento{width:calc(100% - 32px)!important}
-  .cine canvas,.cine-poster{height:58%}
+  .cine{max-height:none;min-height:540px}
+  .cine canvas,.cine-poster,.js .cine-poster{top:0;height:58%;object-fit:cover;object-position:50% 50%}
   .cine-sombra{background:linear-gradient(180deg,transparent 46%,#0f0906 58%)}
   .momento{left:16px;top:auto;bottom:22px;transform:none}
   .momento h1{font-size:34px}
-  .js .cine:not(.estatico) .momento:not(.ativo){transform:translateY(14px)}
+  .js .cine .momento:not(.ativo){transform:translateY(14px)}
 }
-html:not(.js) .cine,.cine.estatico{height:auto}
-html:not(.js) .cine-palco,.cine.estatico .cine-palco{position:relative;height:calc(100svh - 68px);min-height:540px}
-html:not(.js) .momento:not(.primeiro),.cine.estatico .momento:not(.primeiro),html:not(.js) .cine canvas,.cine.estatico canvas,.cine.estatico .cine-barra{display:none}
+html:not(.js) .momento:not(.primeiro),html:not(.js) .cine canvas,html:not(.js) .cine-barra{display:none}
 @media(prefers-reduced-motion:reduce){.momento{transition:none}}
 @media(min-width:1500px){.momento.primeiro{width:420px}}
 </style>
@@ -715,13 +716,13 @@ document.getElementById('m-verso').addEventListener('click',function(){
 (function(){
   var cine=document.querySelector('.cine'), palco=cine.querySelector('.cine-palco'), tela=cine.querySelector('canvas'), ctx=tela.getContext('2d');
   var estreito=matchMedia('(max-width: 760px)');
-  var TOTAL=146, quadros=[], alvo=0, atual=0, desenhado=-1, rodando=false;
+  var TOTAL=146, quadros=[], atual=0, desenhado=-1, rodando=false;
   var momentos=[].slice.call(cine.querySelectorAll('.momento'));
   function caminho(i){return 'assets/abertura/'+(estreito.matches?'m':'d')+'/f_'+String(i+1).padStart(4,'0')+'.webp';}
   function carregar(i){
     if(quadros[i])return;
     var im=new Image(); quadros[i]=im;
-    im.onload=function(){desenhado=-1; pedir();};
+    im.onload=function(){desenhado=-1; desenhar(); pedir();};
     im.src=caminho(i);
   }
   function carregarTudo(){[8,4,2,1].forEach(function(p){for(var i=0;i<TOTAL;i+=p)carregar(i);});}
@@ -736,40 +737,49 @@ document.getElementById('m-verso').addEventListener('click',function(){
   function desenhar(){
     var j=proximo(Math.round(atual)); if(j<0||j===desenhado)return;
     var im=quadros[j], W=tela.width, H=tela.height, k=Math.max(W/im.naturalWidth,H/im.naturalHeight);
-    // em tela larga o quadro cabe na altura (a caneca fica menor) e as bordas somem no fundo
-    var largo=!estreito.matches&&W/H>im.naturalWidth/im.naturalHeight;
-    if(largo)k=H/im.naturalHeight;
-    var w=im.naturalWidth*k, alt=im.naturalHeight*k, x=(W-w)*(largo?0.6:0.5);
+    // no computador o quadro ocupa só parte da abertura (caneca menor) e as bordas somem no fundo
+    var largo=!estreito.matches, x, y;
+    if(largo)k=Math.min(H*0.72/im.naturalHeight,W*0.68/im.naturalWidth);
+    var w=im.naturalWidth*k, alt=im.naturalHeight*k;
+    x=largo?Math.min(W-w,W*0.64-w/2):(W-w)/2; y=(H-alt)/2;
     ctx.fillStyle='#0f0906'; ctx.fillRect(0,0,W,H);
-    ctx.drawImage(im,x,(H-alt)/2,w,alt);
-    if(largo){[[x,1],[x+w,-1]].forEach(function(b){
-      var fim=b[0]+b[1]*w*0.16, g=ctx.createLinearGradient(b[0],0,fim,0);
-      g.addColorStop(0,'#0f0906'); g.addColorStop(1,'rgba(15,9,6,0)');
-      ctx.fillStyle=g; ctx.fillRect(Math.min(b[0],fim)-1,0,w*0.16+2,H);
-    });}
+    ctx.drawImage(im,x,y,w,alt);
+    if(largo){
+      var m=w*0.14;
+      [[x,y,x+m,y],[x+w,y,x+w-m,y],[x,y,x,y+m],[x,y+alt,x,y+alt-m]].forEach(function(l){
+        var g=ctx.createLinearGradient(l[0],l[1],l[2],l[3]);
+        g.addColorStop(0,'#0f0906'); g.addColorStop(1,'rgba(15,9,6,0)');
+        ctx.fillStyle=g; ctx.fillRect(x-1,y-1,w+2,alt+2);
+      });
+    }
     desenhado=j; tela.classList.add('pronto');
     var p=j/(TOTAL-1);
     cine.style.setProperty('--andamento',p);
     momentos.forEach(function(m){var ate=+m.dataset.ate; m.classList.toggle('ativo',p>=+m.dataset.de&&(p<ate||ate===1));});
   }
-  function quadro(){
-    var curso=cine.offsetHeight-palco.offsetHeight;
-    alvo=Math.min(1,Math.max(0,-cine.getBoundingClientRect().top/(curso||1)))*(TOTAL-1);
-    atual+=(alvo-atual)*0.22;
-    if(Math.abs(alvo-atual)<0.05)atual=alvo;
-    desenhar();
-    if(atual!==alvo)requestAnimationFrame(quadro); else rodando=false;
+  // o filme toca sozinho; um clique ou toque na imagem pausa e continua
+  var antes=0, fim=0, pausado=false, visivel=true;
+  function tocar(agora){
+    if(pausado||!visivel){rodando=false; return;}
+    var dt=antes?Math.min(100,agora-antes):0; antes=agora;
+    if(atual>=TOTAL-1){fim+=dt; if(fim>4000){atual=0; fim=0;}}
+    else{
+      var prox=Math.min(TOTAL-1,atual+dt*0.0146), q=quadros[Math.round(prox)];
+      if(q&&q.complete)atual=prox;
+    }
+    desenhar(); requestAnimationFrame(tocar);
   }
-  function pedir(){if(!rodando){rodando=true;requestAnimationFrame(quadro);}}
+  function pedir(){if(!rodando){rodando=true; antes=0; requestAnimationFrame(tocar);}}
+  tela.addEventListener('click',function(){pausado=!pausado; if(!pausado)pedir();});
+  new IntersectionObserver(function(e){visivel=e[0].isIntersecting; if(visivel)pedir();}).observe(palco);
   function medir(){
     var r=Math.min(devicePixelRatio||1,2);
     tela.width=Math.round(tela.clientWidth*r); tela.height=Math.round(tela.clientHeight*r);
-    desenhado=-1; pedir();
+    desenhado=-1; desenhar(); pedir();
   }
   function iniciar(){
-    quadros=[]; carregarTudo(); medir();
+    quadros=[]; atual=0; carregarTudo(); medir();
   }
-  addEventListener('scroll',pedir,{passive:true});
   addEventListener('resize',medir);
   estreito.addEventListener('change',iniciar);
   iniciar();
