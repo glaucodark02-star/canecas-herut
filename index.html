@@ -176,6 +176,7 @@ html:not(.js) .cine,.cine.estatico{height:auto}
 html:not(.js) .cine-palco,.cine.estatico .cine-palco{position:relative;height:calc(100svh - 68px);min-height:540px}
 html:not(.js) .momento:not(.primeiro),.cine.estatico .momento:not(.primeiro),html:not(.js) .cine canvas,.cine.estatico canvas,.cine.estatico .cine-barra{display:none}
 @media(prefers-reduced-motion:reduce){.momento{transition:none}}
+@media(min-width:1500px){.momento.primeiro{width:420px}}
 </style>
 </head>
 <body>
@@ -735,7 +736,17 @@ document.getElementById('m-verso').addEventListener('click',function(){
   function desenhar(){
     var j=proximo(Math.round(atual)); if(j<0||j===desenhado)return;
     var im=quadros[j], W=tela.width, H=tela.height, k=Math.max(W/im.naturalWidth,H/im.naturalHeight);
-    ctx.drawImage(im,(W-im.naturalWidth*k)/2,(H-im.naturalHeight*k)/2,im.naturalWidth*k,im.naturalHeight*k);
+    // em tela larga o quadro cabe na altura (a caneca fica menor) e as bordas somem no fundo
+    var largo=!estreito.matches&&W/H>im.naturalWidth/im.naturalHeight;
+    if(largo)k=H/im.naturalHeight;
+    var w=im.naturalWidth*k, alt=im.naturalHeight*k, x=(W-w)*(largo?0.6:0.5);
+    ctx.fillStyle='#0f0906'; ctx.fillRect(0,0,W,H);
+    ctx.drawImage(im,x,(H-alt)/2,w,alt);
+    if(largo){[[x,1],[x+w,-1]].forEach(function(b){
+      var fim=b[0]+b[1]*w*0.16, g=ctx.createLinearGradient(b[0],0,fim,0);
+      g.addColorStop(0,'#0f0906'); g.addColorStop(1,'rgba(15,9,6,0)');
+      ctx.fillStyle=g; ctx.fillRect(Math.min(b[0],fim)-1,0,w*0.16+2,H);
+    });}
     desenhado=j; tela.classList.add('pronto');
     var p=j/(TOTAL-1);
     cine.style.setProperty('--andamento',p);
